@@ -58,7 +58,7 @@ error_analysis_labelled.csv holds 88 hand-labelled failures, at most 25 per mode
     pip install -r requirements.txt && python eval.py --arm trl_grpo
 
 Arms: base, sft, sft_grpo, pure_grpo, trl_grpo. Adapter weights: https://huggingface.co/MariaGul28/gsm8k-rlvr-adapters
-(the .safetensors files are not stored in this GitHub repo).
+(the .safetensors files are not stored in the GitHub repo).
 
 # SFT then GRPO with trl.GRPOTrainer (500 unseen GSM8K problems, greedy)
 
