@@ -1,0 +1,14 @@
+{
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "dtype": "float16",
+ "probes": [
+  {
+   "model": "Qwen/Qwen2.5-1.5B-Instruct",
+   "dtype": "float16",
+   "weights_finite": true,
+   "logits_finite": true,
+   "answer_42": true,
+   "sample": " results from both steps:**\n   - We now have 30 (from adding the tens) plus 12 (from adding the ones).\n   - Combining these gives us \\(30 + 12 = 42\\).\n\nTherefore, the final answer is:\n\\[\n\\boxed{42}\n\\]"
+  }
+ ]
+}

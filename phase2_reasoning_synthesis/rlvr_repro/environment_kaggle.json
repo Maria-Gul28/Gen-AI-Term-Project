@@ -1,0 +1,10 @@
+{
+ "platform": "Kaggle",
+ "gpu": "Tesla T4",
+ "python": "3.13.16",
+ "torch": "2.11.0+cu130",
+ "transformers": "5.20.2",
+ "repo_commit": "79c348f4543330bb78b01a5332df09fea2700f70",
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "dtype": "float16"
+}

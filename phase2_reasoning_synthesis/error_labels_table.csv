@@ -1,0 +1,8 @@
+my_label,base,pure_grpo,sft_grpo,sft_rollout,All
+arithmetic slip,1,1,1,1,4
+format,4,1,0,0,5
+misread,9,7,10,9,35
+missing step,4,1,2,5,12
+truncation,1,1,2,1,5
+wrong setup,5,7,6,9,27
+All,24,18,21,25,88

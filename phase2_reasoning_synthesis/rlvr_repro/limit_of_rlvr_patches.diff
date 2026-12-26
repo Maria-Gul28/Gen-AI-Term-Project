@@ -1,0 +1,88 @@
+diff --git a/math/examples/math_eval/math_eval.py b/math/examples/math_eval/math_eval.py
+index 6db34b8..3e56627 100644
+--- a/math/examples/math_eval/math_eval.py
++++ b/math/examples/math_eval/math_eval.py
+@@ -2,7 +2,10 @@ import random
+ import os
+ import argparse
+ import time
+-from vllm import LLM, SamplingParams
++try:
++    from vllm import LLM, SamplingParams
++except ImportError:
++    LLM = SamplingParams = None   # HF path used instead
+ from datetime import datetime
+ from tqdm import tqdm
+ 
+@@ -152,7 +155,7 @@ def setup(args):
+         )
+ 
+     # delete model_name_or_path
+-    os.system(f"rm -rf {args.model_name_or_path}")
++    pass  # PATCHED: upstream ran rm -rf on the model path here
+ 
+     # infer & eval
+     results = []
+@@ -319,13 +322,19 @@ def main(llm, tokenizer, data_name, args):
+                 for output in outputs
+             ]
+         else:
++            n_s = args.n_sampling   # PATCHED: HF sampling
++            same = n_s > 1 and len(prompts) % n_s == 0 and all(
++                prompts[i * n_s:(i + 1) * n_s] == [prompts[i * n_s]] * n_s
++                for i in range(len(prompts) // n_s))
++            gen_kw = dict(do_sample=True, temperature=args.temperature, top_p=args.top_p) if args.temperature > 0 else {}
+             outputs_text = generate_completions(
+-                model=llm,
+-                tokenizer=tokenizer,
+-                prompts=prompts,
++                model=llm, tokenizer=tokenizer,
++                prompts=prompts[::n_s] if same else prompts,
+                 max_new_tokens=args.max_tokens_per_call,
+-                batch_size=16,
++                batch_size=1,
+                 stop_id_sequences=stop_words,
++                num_return_sequences=n_s if same else 1,
++                **gen_kw,
+             )
+             outputs = [(text, None) for text in outputs_text]
+ 
+diff --git a/math/examples/math_eval/model_utils.py b/math/examples/math_eval/model_utils.py
+index ac15294..256a7ae 100644
+--- a/math/examples/math_eval/model_utils.py
++++ b/math/examples/math_eval/model_utils.py
+@@ -1,5 +1,13 @@
++import os
+ import torch
+ import tqdm
++
++
++def _dtype_kwargs():  # PATCHED: dtype
++    import transformers
++    from packaging import version
++    key = "dtype" if version.parse(transformers.__version__) >= version.parse("4.56.0") else "torch_dtype"
++    return {key: getattr(torch, os.environ.get("EVAL_DTYPE", "float16"))}
+ from transformers import StoppingCriteria, StoppingCriteriaList
+ 
+ 
+@@ -185,14 +193,18 @@ def load_hf_lm_and_tokenizer(
+         # return "", tokenizer
+         # defaul load in float16
+         model = AutoModelForCausalLM.from_pretrained(model_name_or_path,
+-                                                     torch_dtype=torch.float16,
++                                                     **_dtype_kwargs(),
+                                                      device_map=device_map,
+                                                      trust_remote_code=True,
+                                                      use_safetensors=use_safetensors)
+         if torch.cuda.is_available():
+             model = model.cuda()
+-        if load_in_half:
++        if load_in_half and os.environ.get("EVAL_DTYPE", "float16") == "float16":
+             model = model.half()
++        out_emb = model.get_output_embeddings()   # PATCHED: re-tie if a library version left lm_head untied
++        if getattr(model.config, "tie_word_embeddings", False) and out_emb is not None \
++                and model.get_input_embeddings().weight.data_ptr() != out_emb.weight.data_ptr():
++            model.tie_weights(); print("re-tied lm_head to embeddings")
+     model.eval()
+     return model, tokenizer
+ 
