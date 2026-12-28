@@ -82,3 +82,14 @@ Paired exact binomial tests (won/lost = problems the second model gets right/wro
 - trl_grpo vs sft_grpo: strict won 39, lost 61, p = 0.035 | lenient won 39, lost 61, p = 0.035
 
 ![diagnostics](diagnostics.png)
+
+
+## Official limit-of-RLVR harness (hard-50, N=64)
+
+| model | pass@1 | pass@4 | pass@16 | pass@64 |
+|---|---|---|---|---|
+| base | 47.8 | 72.4 | 88.0 | 96.0 |
+| sft_grpo | 53.8 | 75.9 | 88.6 | 94.0 |
+| pure_grpo | 55.0 | 76.4 | 89.9 | 98.0 |
+
+50 problems, one seed. Consistent with our own pipeline: SFT->GRPO does not beat pure GRPO, so the hypothesis is not supported.
