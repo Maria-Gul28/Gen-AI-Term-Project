@@ -1,4 +1,8 @@
-"""Evaluate one arm on the unseen GSM8K test problems (greedy, max 512 new tokens)."""
+"""Evaluate one arm on the unseen GSM8K test problems (greedy, max 512 new tokens).
+
+--decoding neutral (default): no repetition penalty, as in the main test.
+--decoding default: the penalty of 1.1 that ships with Qwen2.5, as in the first test.
+"""
 import argparse, os, random, re
 import torch
 from datasets import load_dataset
@@ -13,7 +17,9 @@ INSTR = "\nThink step by step inside <think></think>, then give only the final n
 PATTERN = re.compile(r"<think>.*?</think>\s*<answer>(.*?)</answer>", re.DOTALL)
 
 def last_number(s):
-    n = re.findall(r"-?\d+(?:\.\d+)?", s.replace(",", ""))
+    s = re.sub(r"\b(\d{1,2}):([0-5]\d)(?!\d)",          # "2:00 PM" is 2, not 0
+               lambda m: str(int(m[1]) + int(m[2]) / 60), s.replace(",", ""))
+    n = re.findall(r"-?\d+(?:\.\d+)?", s)
     return float(n[-1]) if n else None
 
 def items(data):
@@ -29,7 +35,9 @@ def main():
     ap.add_argument("--arm", choices=list(ARMS), required=True)
     ap.add_argument("--n", type=int, default=500)
     ap.add_argument("--adapters", default=DEFAULT_ADAPTERS, help="Hugging Face repo id or local folder")
+    ap.add_argument("--decoding", choices=["neutral", "default"], default="neutral")
     a = ap.parse_args()
+    extra = {"repetition_penalty": 1.0} if a.decoding == "neutral" else {}
 
     gsm = load_dataset("openai/gsm8k", "main")
     random.seed(0)                       # shuffle order matters: train first, then test
@@ -54,13 +62,13 @@ def main():
                                          add_generation_prompt=True) for p, _ in batch]
         enc = tok(texts, return_tensors="pt", padding=True).to("cuda")
         with torch.no_grad():
-            gen = model.generate(**enc, max_new_tokens=512, do_sample=False)
+            gen = model.generate(**enc, max_new_tokens=512, do_sample=False, **extra)
         for (_, gold), g in zip(batch, gen[:, enc.input_ids.shape[1]:]):
             text = tok.decode(g, skip_special_tokens=True)
             m = PATTERN.search(text)
             right = last_number(m.group(1) if m else text) == gold
             fmt += bool(m); lenient += right; strict += bool(m) and right
-            tokens += int((g != tok.pad_token_id).sum())
+            tokens += int(((g != tok.pad_token_id) & (g != tok.eos_token_id)).sum())
     n = len(test)
     print(f"{a.arm}: n={n} strict {100*strict/n:.1f}% lenient {100*lenient/n:.1f}% "
           f"format {100*fmt/n:.1f}% tokens {tokens/n:.1f}")
