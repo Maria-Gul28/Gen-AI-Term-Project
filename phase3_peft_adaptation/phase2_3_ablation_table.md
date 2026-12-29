@@ -1,4 +1,15 @@
-# Phase 2.3: base vs PEFT (copied from notebook outputs)
+# Phase 2.3: base vs PEFT, 500 unseen problems
+Main test: greedy, no repetition penalty, max 512 new tokens.
+
+| Model | Format | Strict acc | Lenient acc | Avg tokens |
+|---|---|---|---|---|
+| base | 88.4% | 58.2% | 64.4% | 167.8 |
+| sft | 99.0% | 68.2% | 68.2% | 174.9 |
+| sft_grpo | 99.0% | 70.6% | 70.6% | 185.4 |
+
+Paired tests: see results_500.md. SFT gains 10.0 points strict (p = 3.3e-05) and 3.8 lenient (p = 0.12).
+
+## First test, with the inherited repetition penalty (copied from notebook outputs)
 Greedy decoding, max 512 new tokens. Strict = right answer AND <think>/<answer> format.
 
 | Test set | Model | Format | Strict acc | Lenient acc | Avg tokens |
