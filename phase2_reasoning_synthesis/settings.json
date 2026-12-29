@@ -1,0 +1,45 @@
+{
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "lora_r": 16,
+ "lora_alpha": 32,
+ "lora_dropout": 0.05,
+ "lr_sft": 0.0002,
+ "epochs": 2,
+ "grpo": {
+  "steps": 200,
+  "P": 4,
+  "G": 4,
+  "lr": 1e-05,
+  "temp": 1.0,
+  "max_new": 512
+ },
+ "passk": {
+  "N": 64,
+  "temp": 0.6,
+  "top_p": 0.95,
+  "max_new": 512,
+  "seed_base": 10000
+ },
+ "seed": 0,
+ "inherited_generation_defaults": {
+  "repetition_penalty": 1.1,
+  "top_k": 20,
+  "top_p": 0.8,
+  "note": "applied by transformers wherever a value is not set: custom GRPO rollouts and the first test"
+ },
+ "main_test": {
+  "repetition_penalty": 1.0,
+  "top_k": 0,
+  "greedy": "500 problems",
+  "passk": {
+   "temp": 0.6,
+   "top_p": 0.95
+  },
+  "entropy": {
+   "temp": 1.0,
+   "top_p": 1.0,
+   "samples": 4,
+   "seed_base": 20000
+  }
+ }
+}
